@@ -29,6 +29,10 @@ import play.api.test.Helpers._
 import play.api.Play.materializer
 import org.scalatestplus.play.PlaySpec
 import org.scalatestplus.play.guice.GuiceOneAppPerTest
+import org.scalatest.BeforeAndAfterAll
+import com.ideal.linked.toposoid.protocol.model.redis.KeyValueStoreInfo
+import com.ideal.linked.toposoid.common.ToposoidUtils
+import com.ideal.linked.common.DeploymentConverter.conf
 
 /**
  * Add your spec here.
@@ -36,18 +40,41 @@ import org.scalatestplus.play.guice.GuiceOneAppPerTest
  *
  * For more information, see https://www.playframework.com/documentation/latest/ScalaTestingWithScalaTest
  */
-class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting {
+class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with BeforeAndAfterAll with Injecting {
 
-  val transversalState:String = Json.toJson(TransversalState(userId="test-user", username="guest", roleId=0, csrfToken = "")).toString()
+  val apiToken = "hauApeYNdWgUg4Td0mT38d/TKx1hWX2QdbRc2kXPRi7iYIW9X+SmhnmivFuiPsLNOzaeIDPCpopZaMQE8JCkAA=="
+  val transversalState = TransversalState(userId="ossuser", username="guest", roleId=0, csrfToken = apiToken)
+  val transversalStateStr = Json.toJson(transversalState).toString
+
+  override def beforeAll(): Unit = {          
+    val tokenInfo = KeyValueStoreInfo(identifier = transversalState.userId, key = "TOPOSOID_API_TOKEN", value = apiToken)
+    val responseJson = ToposoidUtils.callComponent(
+      Json.toJson(tokenInfo).toString(),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_HOST"),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_PORT"),
+      "setData",
+      transversalState)
+  }
+
+  override def afterAll(): Unit = {          
+    val tokenInfo = KeyValueStoreInfo(identifier = transversalState.userId, key = "TOPOSOID_API_TOKEN", value = "")
+    val responseJson = ToposoidUtils.callComponent(
+      Json.toJson(tokenInfo).toString(),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_HOST"),
+      conf.getString("TOPOSOID_IN_MEMORY_DB_WEB_PORT"),
+      "removeData",
+      transversalState)
+  }
 
   "HomeController POST(sentence is empty)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      ////val controller: HomeController = inject[HomeController]
       val input = InputSentenceForParser(List.empty[KnowledgeForParser], List.empty[KnowledgeForParser], ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result= call(controller.analyze(), fr)
+      //val result= call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult:String = contentAsJson(result).toString()
       val asos:AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -57,30 +84,30 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(single sentence in premise)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
       val premise1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString , sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val input = InputSentenceForParser(List(premise1), List.empty[KnowledgeForParser], ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe BAD_REQUEST
     }
   }
 
   "HomeController POST(multiple sentence in premise)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
       val knowledge2 = Knowledge(sentence = "失敗は成功の基。", lang = "ja_JP", extentInfoJson = "{}")
       val premise1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val premise2 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge2)
       val input = InputSentenceForParser(List(premise1, premise2), List.empty[KnowledgeForParser], ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe BAD_REQUEST
     }
   }
@@ -88,14 +115,14 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(single sentence in claim)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
       val claim1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val input = InputSentenceForParser(List.empty[KnowledgeForParser], List(claim1), ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result= call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult:String = contentAsJson(result).toString()
       val asos:AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -111,16 +138,16 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(multiple sentence in claim)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
       val knowledge2 = Knowledge(sentence = "失敗は成功の基", lang = "ja_JP", extentInfoJson = "{}")
       val claim1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val claim2 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge2)
       val input = InputSentenceForParser(List.empty[KnowledgeForParser], List(claim1, claim2), ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult: String = contentAsJson(result).toString()
       val asos: AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -139,16 +166,16 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(simple sentence in premise and simple sentence in claim)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "失敗は成功の基。", lang = "ja_JP", extentInfoJson = "{}")
       val knowledge2 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
       val premise1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val claim1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge2)
       val input = InputSentenceForParser(List(premise1), List(claim1), ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult: String = contentAsJson(result).toString()
       val asos: AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -166,7 +193,7 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(multiple sentence in premise and multiple sentence in claim)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val knowledge1 = Knowledge(sentence = "失敗は成功の基。", lang = "ja_JP", extentInfoJson = "{}")
       val knowledge2 = Knowledge(sentence = "思い立ったが吉日。", lang = "ja_JP", extentInfoJson = "{}")
       val knowledge3 = Knowledge(sentence = "案ずるより産むが易し。", lang = "ja_JP", extentInfoJson = "{}")
@@ -178,10 +205,10 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
       val claim2 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge4)
       val input = InputSentenceForParser(List(premise1, premise2), List(claim1, claim2), ActionModeType.UNSPECIFIED.index)
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
 
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult: String = contentAsJson(result).toString()
       val asos: AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -207,15 +234,15 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
   /*
   "HomeController POST(no-reference-sentence)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val testSentence = "NO_REFERENCE_" + java.util.UUID.randomUUID().toString + "_1"
       val knowledge1 = Knowledge(sentence = testSentence, lang = "ja_JP", extentInfoJson = "{}")
       val claim1 = KnowledgeForParser(propositionId = java.util.UUID.randomUUID().toString, sentenceId = java.util.UUID.randomUUID().toString, knowledge = knowledge1)
       val input = InputSentenceForParser(List.empty[KnowledgeForParser], List(claim1))
       val fr = FakeRequest(POST, "/analyze")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.toJson(input))
-      val result = call(controller.analyze(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult: String = contentAsJson(result).toString()
       val asos: AnalyzedSentenceObjects = Json.parse(jsonResult).as[AnalyzedSentenceObjects]
@@ -232,16 +259,16 @@ class HomeControllerSpec extends PlaySpec with GuiceOneAppPerTest with Injecting
 
   "HomeController POST(split)" should {
     "returns an appropriate response" in {
-      val controller: HomeController = inject[HomeController]
+      //val controller: HomeController = inject[HomeController]
       val jsonStr: String =
         """{
           |    "sentence": "富士山は、2013年に世界遺産に登録された。"
           |}
           |""".stripMargin
       val fr = FakeRequest(POST, "/split")
-        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalState)
+        .withHeaders("Content-type" -> "application/json", TRANSVERSAL_STATE.str -> transversalStateStr)
         .withJsonBody(Json.parse(jsonStr))
-      val result = call(controller.split(), fr)
+      val result = route(app, fr).get
       status(result) mustBe OK
       val jsonResult: String = contentAsJson(result).toString()
       val correctJson = """[{"surface":"富士山は、","index":0},{"surface":"２０１３年に","index":1},{"surface":"世界遺産に","index":2},{"surface":"登録された。","index":3}]"""
