@@ -10,13 +10,14 @@ services:
       - TOPOSOID_IN_MEMORY_DB_WEB_PORT=9015 
     depends_on:
       - data-accessor-redis-web
+    volumes:
+        - keyshare:/tmp/share    
+
   redis:
     #restart: always
     image: redis:7.2
     ports:
       - "6379:6379"
-  volumes:
-      - keyshare:/tmp/share    
 
   data-accessor-redis-web:
     image: toposoid/data-accessor-redis-web:0.7-SNAPSHOT
@@ -29,8 +30,8 @@ services:
       - "9015:9015"
     depends_on:
       - redis
-  volumes:
-      - keyshare:/tmp/share    
+    volumes:
+        - keyshare:/tmp/share    
 
 volumes:
   keyshare:
