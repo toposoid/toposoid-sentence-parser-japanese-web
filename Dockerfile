@@ -32,7 +32,8 @@ RUN apt-get update \
 && sbt playUpdateSecret 1> /dev/null \
 && sbt dist \
 && cd /app/toposoid-sentence-parser-japanese-web/target/universal \
-&& unzip -o toposoid-sentence-parser-japanese-web-0.7-SNAPSHOT.zip
+&& unzip -o toposoid-sentence-parser-japanese-web-0.7-SNAPSHOT.zip \
+&& mkdir -p /tmp/share
 
 
 COPY ./docker-entrypoint.sh /app/
