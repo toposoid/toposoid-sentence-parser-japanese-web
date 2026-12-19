@@ -11,8 +11,8 @@ This Microservice analyzes the predicate argument structure of Japanese sentence
 * docker compose version 5.1.x
 
 ### Memory requirements For Standalone
-* Required: at least 3GB of RAM
-* Required: at least 5.29GB of HDD(Docker Image Size)
+* Required: at least 4GB of RAM
+* Required: at least 17GB of HDD(Docker Image Size)
 
 ## Setup For Standalone
 ```bssh
@@ -25,8 +25,7 @@ echo
 
 ## Usage
 ```bash
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") \
- curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'${TOKEN}'"}' -d '{
+TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") | curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'${TOKEN}'"}' -d '{
   "premise": [],
   "claim": [
     {
