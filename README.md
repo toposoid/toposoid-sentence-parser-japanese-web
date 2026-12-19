@@ -6,11 +6,14 @@ This Microservice analyzes the predicate argument structure of Japanese sentence
 [![Unit Test And Build Image Action](https://github.com/toposoid/toposoid-sentence-parser-web/actions/workflows/action.yml/badge.svg)](https://github.com/toposoid/toposoid-sentence-parser-web/actions/workflows/action.yml)
 
 <img width="1069" alt="Image" src="https://github.com/user-attachments/assets/4c0a2b69-1ca7-4824-80f2-b47186e640b5" />
+```json
+
+```
 
 
 ## Requirements
-* Docker version 20.10.x, or later
-* docker-compose version 1.22.x
+* Docker version  29.4.x, or later
+* docker compose version 5.1.x
 
 ### Memory requirements For Standalone
 * Required: at least 3GB of RAM
@@ -18,13 +21,17 @@ This Microservice analyzes the predicate argument structure of Japanese sentence
 
 ## Setup For Standalone
 ```bssh
-docker-compose up -d
+docker compose up -d
 ```
 The first startup takes a long time until docker pull finishes.
 
+
+echo 
+
 ## Usage
 ```bash
-curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"test-user", "username":"guest", "roleId":0, "csrfToken":""}' -d '{
+export TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") \
+ curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'${TOKEN}'"}' -d '{
   "premise": [],
   "claim": [
     {
