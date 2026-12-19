@@ -25,7 +25,7 @@ echo
 
 ## Usage
 ```bash
-export TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") \
+TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") \
  curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'${TOKEN}'"}' -d '{
   "premise": [],
   "claim": [
