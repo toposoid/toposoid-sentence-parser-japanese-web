@@ -15,7 +15,7 @@ services:
     depends_on:
       - data-accessor-redis-web
     volumes:
-        - keyshare:/tmp/share    
+      - keyshare:/tmp/share    
 
   redis:
     #restart: always
@@ -35,7 +35,7 @@ services:
     depends_on:
       - redis
     volumes:
-        - keyshare:/tmp/share    
+      - keyshare:/tmp/share    
 
 volumes:
   keyshare:
