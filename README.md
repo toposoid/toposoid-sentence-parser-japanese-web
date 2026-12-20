@@ -24,8 +24,9 @@ The first startup takes a long time until docker pull finishes.
 echo 
 
 ## Usage
+- Execute the following on the Docker host.
 ```bash
-TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") | curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'${TOKEN}'"}' -d '{
+TOKEN=$(docker exec -it $(docker ps --format '{{.ID}}\t{{.Image}}' | awk '$2 ~ /toposoid-sentence-parser-japanese-web/ {print $1}') bash -c "cd /app/toposoid-sentence-parser-japanese-web && ./get_test_token.sh") | curl -X POST -H "Content-Type: application/json" -H 'X_TOPOSOID_TRANSVERSAL_STATE: {"userId":"ossuser", "username":"guest", "roleId":0, "csrfToken":"'$(printf '%s' "$TOKEN" | tr -d '\r\n')'"}' -d '{
   "premise": [],
   "claim": [
     {
