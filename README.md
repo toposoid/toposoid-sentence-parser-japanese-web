@@ -20,9 +20,6 @@ docker compose up -d
 ```
 The first startup takes a long time until docker pull finishes.
 
-
-echo 
-
 ## Usage
 - Execute the following on the Docker host.
 ```bash
