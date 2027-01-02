@@ -1,4 +1,4 @@
-FROM toposoid/toposoid-scala-lib-base:0.7-SNAPSHOT
+FROM toposoid/toposoid-scala-lib-base:0.7
 FROM toposoid/scala-knp:3.3.6-5.0
 #WORKDIR /root
 #RUN mkdir -p /root/.m2/repository
@@ -32,7 +32,7 @@ RUN apt-get update \
 && sbt playUpdateSecret 1> /dev/null \
 && sbt dist \
 && cd /app/toposoid-sentence-parser-japanese-web/target/universal \
-&& unzip -o toposoid-sentence-parser-japanese-web-0.7-SNAPSHOT.zip \
+&& unzip -o toposoid-sentence-parser-japanese-web-0.7.zip \
 && mkdir -p /tmp/share
 
 
